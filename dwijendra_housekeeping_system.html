@@ -1,0 +1,1498 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dwijendra Edotel — Housekeeping System</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,700;1,500&family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* ── TOKENS ── */
+:root {
+  --teal:      #0D5E5A;
+  --teal-mid:  #1A7A75;
+  --teal-pale: #E6F4F3;
+  --gold:      #C9A84C;
+  --gold-pale: #FDF6E3;
+  --navy:      #1A2F4E;
+  --cream:     #F8F5F0;
+  --white:     #FFFFFF;
+  --border:    #D8E2EF;
+  --text:      #1A2F4E;
+  --text-mid:  #4A6080;
+  --text-soft: #8A9BB0;
+  /* status colours */
+  --vc:   #22C55E; --vd: #F97316; --oc: #3B82F6;
+  --ooo:  #EF4444; --dnd: #A855F7; --clean: #10B981;
+  --inspect: #6366F1; --dirty: #FB923C;
+  /* shadow */
+  --sh:  0 2px 12px rgba(13,94,90,0.10);
+  --shx: 0 8px 32px rgba(13,94,90,0.16);
+  --r:   14px; --rs: 8px;
+}
+
+/* ── RESET ── */
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'DM Sans',sans-serif;background:var(--cream);color:var(--text);min-height:100vh;overflow-x:hidden;}
+
+/* ── LAYOUT ── */
+.shell{display:flex;min-height:100vh;}
+.sidebar{
+  width:248px;flex-shrink:0;
+  background:linear-gradient(170deg,#0B4A46 0%,#0D5E5A 60%,#0F6E69 100%);
+  display:flex;flex-direction:column;
+  position:fixed;inset:0 auto 0 0;
+  box-shadow:4px 0 24px rgba(0,0,0,0.2);
+  z-index:100;
+}
+.sb-logo{padding:26px 20px 20px;border-bottom:1px solid rgba(255,255,255,0.1);}
+.sb-hotel{font-family:'Playfair Display',serif;font-size:15px;font-weight:700;color:var(--gold);letter-spacing:.4px;line-height:1.2;}
+.sb-dept{font-size:9px;letter-spacing:2.5px;text-transform:uppercase;color:rgba(255,255,255,.45);margin-top:3px;}
+.sb-badge{display:inline-flex;align-items:center;gap:5px;margin-top:9px;background:rgba(201,168,76,.15);border:1px solid rgba(201,168,76,.35);color:var(--gold);font-size:9px;letter-spacing:1.5px;text-transform:uppercase;padding:3px 9px;border-radius:20px;}
+.sb-dot{width:6px;height:6px;border-radius:50%;background:var(--gold);animation:pulse 2s infinite;}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.sb-nav{flex:1;padding:10px 0;overflow-y:auto;}
+.sb-section{padding:10px 18px 4px;font-size:9px;letter-spacing:2px;text-transform:uppercase;color:rgba(255,255,255,.3);}
+.sb-item{
+  display:flex;align-items:center;gap:10px;
+  padding:10px 20px;cursor:pointer;
+  color:rgba(255,255,255,.6);font-size:13px;
+  border-left:3px solid transparent;
+  transition:all .2s;
+}
+.sb-item:hover{background:rgba(255,255,255,.06);color:rgba(255,255,255,.9);}
+.sb-item.active{background:rgba(201,168,76,.14);color:var(--gold);border-left-color:var(--gold);font-weight:500;}
+.sb-item svg{width:15px;height:15px;flex-shrink:0;}
+.sb-count{margin-left:auto;background:rgba(255,255,255,.12);color:rgba(255,255,255,.7);font-size:10px;padding:1px 6px;border-radius:10px;}
+.sb-item.active .sb-count{background:rgba(201,168,76,.25);color:var(--gold);}
+.sb-footer{padding:14px 16px;border-top:1px solid rgba(255,255,255,.08);}
+.sb-clock{font-family:'DM Mono',monospace;font-size:12px;color:rgba(255,255,255,.5);margin-top:2px;}
+.sb-pms-link{
+  display:flex;align-items:center;gap:6px;margin-top:10px;
+  background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);
+  border-radius:var(--rs);padding:8px 12px;cursor:pointer;
+  font-size:11px;color:rgba(255,255,255,.6);transition:all .2s;
+}
+.sb-pms-link:hover{border-color:var(--gold);color:var(--gold);}
+
+.main{margin-left:248px;flex:1;display:flex;flex-direction:column;}
+.topbar{
+  background:var(--white);border-bottom:1px solid var(--border);
+  padding:0 32px;height:58px;display:flex;align-items:center;
+  justify-content:space-between;position:sticky;top:0;z-index:50;
+}
+.topbar-left{display:flex;align-items:center;gap:14px;}
+.tb-title{font-family:'Playfair Display',serif;font-size:19px;font-weight:500;color:var(--navy);}
+.tb-breadcrumb{font-size:11px;color:var(--text-soft);letter-spacing:.5px;}
+.topbar-right{display:flex;align-items:center;gap:10px;}
+
+.content{padding:26px 32px;flex:1;}
+
+/* ── BUTTONS ── */
+.btn{display:inline-flex;align-items:center;gap:6px;padding:8px 16px;border-radius:var(--rs);font-family:'DM Sans',sans-serif;font-size:12px;font-weight:500;cursor:pointer;border:none;transition:all .2s;}
+.btn-teal{background:var(--teal);color:var(--white);}
+.btn-teal:hover{background:var(--teal-mid);}
+.btn-gold{background:var(--gold);color:var(--white);}
+.btn-gold:hover{opacity:.9;}
+.btn-outline{background:transparent;border:1.5px solid var(--border);color:var(--text);}
+.btn-outline:hover{border-color:var(--teal);color:var(--teal);}
+.btn-danger{background:#EF4444;color:white;}
+.btn-danger:hover{background:#DC2626;}
+.btn-success{background:#22C55E;color:white;}
+.btn-success:hover{background:#16A34A;}
+.btn-sm{padding:5px 10px;font-size:11px;}
+.btn-xs{padding:3px 8px;font-size:10px;}
+
+/* ── CARDS ── */
+.card{background:var(--white);border-radius:var(--r);border:1px solid var(--border);box-shadow:var(--sh);}
+.card-header{padding:16px 22px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;}
+.card-header h3{font-family:'Playfair Display',serif;font-size:15px;font-weight:500;color:var(--navy);}
+.card-body{padding:20px 22px;}
+
+/* ── STAT CARDS ── */
+.stats-row{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin-bottom:22px;}
+.stat{background:var(--white);border-radius:var(--r);border:1px solid var(--border);padding:16px 18px;box-shadow:var(--sh);position:relative;overflow:hidden;}
+.stat::before{content:'';position:absolute;top:0;left:0;width:4px;height:100%;}
+.stat.teal::before{background:var(--teal);}
+.stat.gold::before{background:var(--gold);}
+.stat.green::before{background:var(--vc);}
+.stat.orange::before{background:var(--vd);}
+.stat.red::before{background:var(--ooo);}
+.stat-label{font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--text-soft);margin-bottom:4px;}
+.stat-value{font-family:'Playfair Display',serif;font-size:28px;font-weight:700;color:var(--navy);}
+.stat-sub{font-size:11px;color:var(--text-mid);margin-top:2px;}
+
+/* ── ROOM GRID ── */
+.room-section-wrap{margin-bottom:20px;}
+.floor-label{font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--text-soft);margin-bottom:8px;padding-left:2px;}
+.room-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(108px,1fr));gap:10px;}
+.room-card{
+  border:1.5px solid var(--border);border-radius:var(--rs);
+  padding:12px 10px;cursor:pointer;transition:all .22s;
+  text-align:center;background:var(--white);position:relative;
+  overflow:hidden;
+}
+.room-card:hover{transform:translateY(-3px);box-shadow:var(--shx);}
+.room-card .rc-num{font-family:'Playfair Display',serif;font-size:22px;font-weight:700;color:var(--navy);}
+.room-card .rc-type{font-size:9px;letter-spacing:1px;text-transform:uppercase;color:var(--text-soft);margin:2px 0 8px;}
+.room-card .rc-guest{font-size:10px;color:var(--text-mid);margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.room-card .rc-ta{font-size:10px;color:var(--text-soft);margin-top:2px;}
+.room-card::after{content:'';position:absolute;top:0;left:0;right:0;height:3px;}
+.room-card.VC::after{background:var(--vc);}
+.room-card.VD::after{background:var(--vd);}
+.room-card.OC::after{background:var(--oc);}
+.room-card.OOO::after{background:var(--ooo);}
+.room-card.DND::after{background:var(--dnd);}
+.room-card.Insp::after{background:var(--inspect);}
+.room-card.Ready::after{background:var(--clean);}
+.room-card.VC{border-color:#86EFAC;}
+.room-card.VD{border-color:#FED7AA;}
+.room-card.OC{border-color:#93C5FD;}
+.room-card.OOO{border-color:#FCA5A5;}
+.room-card.DND{border-color:#D8B4FE;}
+.room-card.Insp{border-color:#A5B4FC;}
+.room-card.Ready{border-color:#6EE7B7;}
+
+/* ── BADGES ── */
+.badge{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:20px;font-size:10px;font-weight:500;}
+.b-vc{background:#DCFCE7;color:#15803D;}
+.b-vd{background:#FFEDD5;color:#C2410C;}
+.b-oc{background:#DBEAFE;color:#1D4ED8;}
+.b-ooo{background:#FEE2E2;color:#991B1B;}
+.b-dnd{background:#F3E8FF;color:#7E22CE;}
+.b-insp{background:#E0E7FF;color:#3730A3;}
+.b-ready{background:#D1FAE5;color:#065F46;}
+.b-done{background:#DCFCE7;color:#15803D;}
+.b-pending{background:#FEF3C7;color:#92400E;}
+.b-inprog{background:#DBEAFE;color:#1D4ED8;}
+.b-skip{background:#F3E8FF;color:#6B21A8;}
+.b-priority{background:#FEE2E2;color:#991B1B;}
+.b-gold{background:var(--gold-pale);color:#7B5800;border:1px solid rgba(201,168,76,.35);}
+
+/* ── TABLE ── */
+.tw{overflow-x:auto;}
+table{width:100%;border-collapse:collapse;font-size:12px;}
+thead th{background:var(--teal-pale);color:var(--teal);font-weight:600;font-size:10px;letter-spacing:1.2px;text-transform:uppercase;padding:9px 12px;text-align:left;border-bottom:2px solid var(--teal-pale);}
+tbody td{padding:10px 12px;border-bottom:1px solid var(--border);vertical-align:middle;}
+tbody tr:hover{background:#FAFFFE;}
+tbody tr:last-child td{border-bottom:none;}
+
+/* ── FORMS ── */
+.fg{display:flex;flex-direction:column;gap:5px;}
+.fg label{font-size:10px;font-weight:600;letter-spacing:1px;text-transform:uppercase;color:var(--text-mid);}
+.fg input,.fg select,.fg textarea{
+  padding:8px 11px;border:1.5px solid var(--border);border-radius:var(--rs);
+  font-family:'DM Sans',sans-serif;font-size:13px;color:var(--text);background:var(--white);
+  transition:border-color .2s;outline:none;
+}
+.fg input:focus,.fg select:focus,.fg textarea:focus{border-color:var(--teal);}
+.fg textarea{resize:vertical;min-height:60px;}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+.form-grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;}
+.full{grid-column:1/-1;}
+.fsec{margin-bottom:20px;}
+.fsec-title{font-family:'Playfair Display',serif;font-size:13px;font-weight:500;color:var(--teal);margin-bottom:10px;padding-bottom:7px;border-bottom:1px solid var(--teal-pale);}
+
+/* ── MODAL ── */
+.overlay{position:fixed;inset:0;background:rgba(13,94,90,.45);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;z-index:200;opacity:0;pointer-events:none;transition:opacity .2s;}
+.overlay.open{opacity:1;pointer-events:all;}
+.modal{background:var(--white);border-radius:var(--r);width:92%;max-width:680px;max-height:92vh;overflow-y:auto;box-shadow:var(--shx);transform:translateY(18px);transition:transform .3s;}
+.modal.lg{max-width:860px;}
+.overlay.open .modal{transform:translateY(0);}
+.mh{padding:18px 22px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;background:var(--white);z-index:10;}
+.mh h2{font-family:'Playfair Display',serif;font-size:17px;font-weight:500;color:var(--navy);}
+.mclose{background:none;border:none;cursor:pointer;color:var(--text-soft);font-size:20px;line-height:1;padding:4px;}
+.mb{padding:22px;}
+.mf{padding:14px 22px;border-top:1px solid var(--border);display:flex;gap:10px;justify-content:flex-end;}
+
+/* ── PROGRESS / CHECKLIST ── */
+.progress-bar{height:8px;background:var(--border);border-radius:4px;overflow:hidden;margin-top:6px;}
+.progress-fill{height:100%;border-radius:4px;background:var(--teal);transition:width .5s;}
+.checklist{list-style:none;display:flex;flex-direction:column;gap:6px;}
+.cl-item{display:flex;align-items:flex-start;gap:10px;padding:8px 10px;border:1px solid var(--border);border-radius:var(--rs);cursor:pointer;transition:background .2s;}
+.cl-item:hover{background:var(--teal-pale);}
+.cl-item.done{background:#F0FDF4;border-color:#86EFAC;}
+.cl-cb{width:16px;height:16px;border-radius:4px;border:2px solid var(--border);flex-shrink:0;margin-top:1px;transition:all .2s;display:flex;align-items:center;justify-content:center;}
+.cl-item.done .cl-cb{background:var(--vc);border-color:var(--vc);}
+.cl-item.done .cl-cb::after{content:'✓';color:white;font-size:10px;font-weight:700;}
+.cl-text{font-size:12px;flex:1;}
+.cl-item.done .cl-text{color:var(--text-soft);text-decoration:line-through;}
+.cl-cat{font-size:9px;letter-spacing:1px;text-transform:uppercase;color:var(--text-soft);margin-top:2px;}
+
+/* ── TABS ── */
+.tabs{display:flex;gap:2px;border-bottom:2px solid var(--border);margin-bottom:18px;}
+.tab{padding:9px 16px;cursor:pointer;font-size:12px;font-weight:500;color:var(--text-soft);border-bottom:2px solid transparent;margin-bottom:-2px;transition:all .2s;}
+.tab:hover{color:var(--navy);}
+.tab.active{color:var(--teal);border-bottom-color:var(--teal);}
+
+/* ── LEGEND ── */
+.legend{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px;}
+.leg{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--text-mid);cursor:pointer;}
+.leg-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0;}
+
+/* ── MODULE CARDS ── */
+.module-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px;}
+.mod-card{background:var(--white);border-radius:var(--r);border:1px solid var(--border);padding:18px;box-shadow:var(--sh);cursor:pointer;transition:all .22s;position:relative;overflow:hidden;}
+.mod-card:hover{box-shadow:var(--shx);transform:translateY(-2px);}
+.mod-card::before{content:'';position:absolute;top:0;left:0;right:0;height:4px;}
+.mod-card:nth-child(1)::before{background:var(--teal);}
+.mod-card:nth-child(2)::before{background:var(--gold);}
+.mod-card:nth-child(3)::before{background:#3B82F6;}
+.mod-card:nth-child(4)::before{background:#22C55E;}
+.mod-card:nth-child(5)::before{background:#A855F7;}
+.mod-card:nth-child(6)::before{background:#F97316;}
+.mod-card:nth-child(7)::before{background:#EF4444;}
+.mod-icon{font-size:28px;margin-bottom:10px;}
+.mod-num{font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--text-soft);margin-bottom:4px;}
+.mod-title{font-family:'Playfair Display',serif;font-size:14px;font-weight:500;color:var(--navy);margin-bottom:6px;}
+.mod-jp{font-size:11px;color:var(--text-mid);}
+.mod-progress{margin-top:10px;}
+.mod-pct{font-size:11px;color:var(--teal);font-weight:600;margin-bottom:4px;}
+
+/* ── ASSIGNMENT CARD ── */
+.assign-card{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--border);}
+.assign-card:last-child{border-bottom:none;}
+.assign-avatar{width:34px;height:34px;border-radius:50%;background:var(--teal-pale);display:flex;align-items:center;justify-content:center;font-family:'Playfair Display',serif;font-size:13px;font-weight:700;color:var(--teal);flex-shrink:0;}
+.assign-info{flex:1;}
+.assign-name{font-size:13px;font-weight:600;color:var(--navy);}
+.assign-rooms{font-size:11px;color:var(--text-soft);margin-top:2px;}
+.assign-status{text-align:right;}
+.assign-done{font-family:'Playfair Display',serif;font-size:18px;font-weight:700;color:var(--teal);}
+.assign-total{font-size:10px;color:var(--text-soft);}
+
+/* ── TOAST ── */
+.toast{position:fixed;bottom:22px;right:22px;background:var(--teal);color:white;padding:11px 18px;border-radius:var(--rs);font-size:12px;z-index:999;box-shadow:var(--shx);transform:translateY(20px);opacity:0;transition:all .3s;border-left:4px solid var(--gold);}
+.toast.show{transform:translateY(0);opacity:1;}
+
+/* ── FILTER BAR ── */
+.filter-bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px;}
+.search-i{padding:7px 11px;border:1.5px solid var(--border);border-radius:var(--rs);font-family:'DM Sans',sans-serif;font-size:12px;outline:none;min-width:200px;}
+.search-i:focus{border-color:var(--teal);}
+.filter-s{padding:7px 11px;border:1.5px solid var(--border);border-radius:var(--rs);font-family:'DM Sans',sans-serif;font-size:12px;outline:none;background:white;cursor:pointer;}
+
+/* ── REPORT ── */
+.rep-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;}
+.rep-card{background:var(--white);border:1px solid var(--border);border-radius:var(--r);padding:18px;cursor:pointer;transition:all .2s;}
+.rep-card:hover{box-shadow:var(--shx);border-color:var(--teal);}
+.rep-icon{font-size:26px;margin-bottom:8px;}
+.rep-title{font-family:'Playfair Display',serif;font-size:13px;font-weight:500;color:var(--navy);margin-bottom:3px;}
+.rep-desc{font-size:11px;color:var(--text-soft);}
+
+/* ── SOP VIEWER ── */
+.sop-step{display:flex;gap:12px;margin-bottom:12px;}
+.sop-num{width:26px;height:26px;border-radius:50%;background:var(--teal);color:white;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0;margin-top:1px;}
+.sop-body{flex:1;}
+.sop-title{font-size:12px;font-weight:600;color:var(--navy);margin-bottom:2px;}
+.sop-desc{font-size:11px;color:var(--text-mid);line-height:1.5;}
+.sop-connector{width:2px;background:var(--teal-pale);margin:0 12px 0 24px;flex-shrink:0;}
+
+/* ── MISC ── */
+.gap-2{gap:8px;}.gap-3{gap:12px;}.flex{display:flex;}.items-center{align-items:center;}.ml-auto{margin-left:auto;}
+.mono{font-family:'DM Mono',monospace;}
+.muted{color:var(--text-soft);}
+.section-div{height:1px;background:var(--border);margin:20px 0;}
+.info-box{background:var(--teal-pale);border:1px solid rgba(13,94,90,.2);border-radius:var(--rs);padding:10px 14px;font-size:12px;color:var(--teal);margin-bottom:14px;}
+.warn-box{background:#FFF7ED;border:1px solid #FED7AA;border-radius:var(--rs);padding:10px 14px;font-size:12px;color:#9A3412;margin-bottom:14px;}
+.empty-st{text-align:center;padding:40px 20px;color:var(--text-soft);}
+.empty-st .ei{font-size:44px;margin-bottom:10px;}
+/* ── LOGIN ── */
+#ls{position:fixed;inset:0;z-index:9999;background:linear-gradient(135deg,#041E1D 0%,#0A3B38 55%,#041E1D 100%);display:flex;align-items:center;justify-content:center;font-family:'DM Sans',sans-serif;}
+.lw{width:100%;max-width:420px;display:flex;flex-direction:column;align-items:center;}
+.l-logo{text-align:center;margin-bottom:32px;}
+.l-stars{font-size:22px;color:#C9A84C;letter-spacing:10px;margin-bottom:8px;}
+.l-name{font-family:'Playfair Display',serif;font-size:28px;font-weight:700;color:#fff;letter-spacing:0.5px;}
+.l-sub{font-size:9px;letter-spacing:3px;text-transform:uppercase;color:rgba(255,255,255,.3);margin-top:5px;}
+.l-dept{font-size:10px;letter-spacing:2px;text-transform:uppercase;color:rgba(201,168,76,.5);margin-top:4px;}
+.l-div{width:44px;height:2px;background:#C9A84C;margin:10px auto 0;border-radius:1px;}
+.l-card{width:100%;background:rgba(255,255,255,.04);border:1px solid rgba(201,168,76,.2);border-radius:16px;padding:32px 36px 28px;backdrop-filter:blur(8px);}
+.l-card-title{font-size:12px;font-weight:500;color:#C9A84C;letter-spacing:2px;text-transform:uppercase;margin-bottom:3px;}
+.l-card-sub{font-size:11px;color:rgba(255,255,255,.3);margin-bottom:24px;}
+.lf{display:flex;flex-direction:column;gap:5px;margin-bottom:14px;}
+.lf label{font-size:9px;letter-spacing:1.5px;text-transform:uppercase;color:rgba(255,255,255,.35);font-weight:500;}
+.lf input{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:8px;padding:10px 13px;color:#fff;font-family:'DM Sans',sans-serif;font-size:13px;outline:none;transition:border-color .2s;width:100%;}
+.lf input::placeholder{color:rgba(255,255,255,.18);}
+.lf input:focus{border-color:rgba(201,168,76,.55);}
+.l-err{color:#FC8181;font-size:11px;text-align:center;min-height:16px;margin-bottom:10px;}
+.l-btn{width:100%;padding:12px;background:#0D5E5A;border:1px solid rgba(201,168,76,.3);border-radius:8px;color:#fff;font-family:'DM Sans',sans-serif;font-size:13px;font-weight:600;cursor:pointer;transition:all .2s;letter-spacing:.5px;}
+.l-btn:hover{background:#1A7A75;transform:translateY(-1px);}
+.l-hint-title{font-size:9px;letter-spacing:1px;text-transform:uppercase;color:rgba(255,255,255,.2);margin:18px 0 8px;text-align:center;}
+.l-roles{display:grid;grid-template-columns:1fr 1fr;gap:7px;}
+.lr{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.07);border-radius:8px;padding:9px 10px;cursor:pointer;transition:all .2s;text-align:center;}
+.lr:hover{border-color:rgba(201,168,76,.3);background:rgba(201,168,76,.05);}
+.lr-role{font-size:9px;letter-spacing:1px;text-transform:uppercase;color:rgba(255,255,255,.25);}
+.lr-user{font-size:11px;font-weight:500;color:rgba(255,255,255,.5);margin-top:2px;}
+.lr-pass{font-family:'DM Mono',monospace;font-size:10px;color:rgba(201,168,76,.45);margin-top:2px;}
+.l-footer{margin-top:22px;text-align:center;font-size:10px;color:rgba(255,255,255,.15);}
+.l-footer span{font-family:'Playfair Display',serif;font-size:11px;color:rgba(201,168,76,.4);}
+#app-shell{display:none;}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="ls">
+  <div class="lw">
+    <div class="l-logo">
+      <div class="l-stars">✦ ✦ ✦</div>
+      <div class="l-name">Dwijendra Edotel</div>
+      <div class="l-sub">Housekeeping System</div>
+      <div class="l-dept">Department Management</div>
+      <div class="l-div"></div>
+    </div>
+    <div class="l-card">
+      <div class="l-card-title">Staff Login</div>
+      <div class="l-card-sub">Enter your credentials to access Housekeeping System</div>
+      <div class="lf"><label>Username</label><input type="text" id="hu" placeholder="Enter username" autocomplete="off" onkeydown="if(event.key==='Enter')document.getElementById('hp').focus()"></div>
+      <div class="lf"><label>Password</label><input type="password" id="hp" placeholder="Enter password" onkeydown="if(event.key==='Enter')doLogin()"></div>
+      <div class="l-err" id="l-err"></div>
+      <button class="l-btn" onclick="doLogin()">Sign In to Housekeeping</button>
+      <div style="border-top:1px solid rgba(255,255,255,.07);margin-top:20px;padding-top:16px;">
+        <div class="l-hint-title">Demo Accounts — click to fill</div>
+        <div class="l-roles">
+          <div class="lr" onclick="fillL('hkmanager','hk2025')"><div class="lr-role">HK Manager</div><div class="lr-user">hkmanager</div><div class="lr-pass">hk2025</div></div>
+          <div class="lr" onclick="fillL('supervisor','super2025')"><div class="lr-role">Supervisor</div><div class="lr-user">supervisor</div><div class="lr-pass">super2025</div></div>
+          <div class="lr" onclick="fillL('attendant','ra2025')"><div class="lr-role">Room Attendant</div><div class="lr-user">attendant</div><div class="lr-pass">ra2025</div></div>
+          <div class="lr" onclick="fillL('student','siswa2025')"><div class="lr-role">Student</div><div class="lr-user">student</div><div class="lr-pass">siswa2025</div></div>
+        </div>
+      </div>
+    </div>
+    <div class="l-footer">Design by <span>I Wayan Saucha Prayascitta</span><br>Dwijendra Edotel Housekeeping System &copy; 2025</div>
+  </div>
+</div>
+
+<!-- APP SHELL -->
+<div id="app-shell">
+<div class="shell">
+
+<!-- ── SIDEBAR ── -->
+<nav class="sidebar">
+  <div class="sb-logo">
+    <div class="sb-hotel">Dwijendra Edotel</div>
+    <div class="sb-dept">Housekeeping Department</div>
+    <div class="sb-badge"><span class="sb-dot"></span>System Active</div>
+    <div style="margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.07);font-size:9px;letter-spacing:0.5px;color:rgba(255,255,255,0.3);line-height:1.5;">Design by<br><span style="font-family:'Playfair Display',serif;font-size:11px;font-weight:500;color:rgba(201,168,76,0.65);letter-spacing:0.3px;">I Wayan Saucha Prayascitta</span></div>
+  </div>
+  <div class="sb-nav">
+    <div class="sb-section">Operations</div>
+    <div class="sb-item active" onclick="go('dashboard')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+      Dashboard
+    </div>
+    <div class="sb-item" onclick="go('floorplan')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      Room Status Board
+      <span class="sb-count" id="cnt-vd">0</span>
+    </div>
+    <div class="sb-item" onclick="go('tasks')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+      Task Management
+      <span class="sb-count" id="cnt-tasks">0</span>
+    </div>
+    <div class="sb-item" onclick="go('assignments')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      Staff Assignments
+    </div>
+    <div class="sb-section">SOP & Learning</div>
+    <div class="sb-item" onclick="go('sop')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+      SOP Library
+    </div>
+    <div class="sb-item" onclick="go('curriculum')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+      PROTA Curriculum
+    </div>
+    <div class="sb-item" onclick="go('checklist')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+      Room Checklists
+    </div>
+    <div class="sb-section">Reports</div>
+    <div class="sb-item" onclick="go('reports')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+      HK Reports
+    </div>
+    <div class="sb-item" onclick="go('linen')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+      Linen & Inventory
+    </div>
+  </div>
+  <div class="sb-footer">
+    <div style="font-size:9px;letter-spacing:1.5px;text-transform:uppercase;color:rgba(255,255,255,.3)">System Time</div>
+    <div class="sb-clock" id="clock">--</div>
+    <div class="sb-pms-link" onclick="alert('Connect to Dwijendra Edotel PMS — open dwijendra_edotel_pms.html in another tab')">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+      Open PMS System
+    </div>
+    <div style="margin-top:14px;padding-top:12px;border-top:1px solid rgba(255,255,255,0.07);">
+      <div style="font-size:9px;letter-spacing:1.5px;text-transform:uppercase;color:rgba(255,255,255,.22);margin-bottom:3px;">Designed by</div>
+      <div style="font-family:'Playfair Display',serif;font-size:12px;font-weight:500;color:rgba(201,168,76,0.72);line-height:1.3;">I Wayan Saucha<br>Prayascitta</div>
+      <div style="font-size:9px;color:rgba(255,255,255,.18);margin-top:4px;letter-spacing:0.5px;">Housekeeping System © 2025</div>
+    </div>
+  </div>
+</nav>
+
+<!-- ── MAIN ── -->
+<main class="main">
+  <div class="topbar">
+    <div class="topbar-left">
+      <div>
+        <div class="tb-title" id="page-title">Housekeeping Dashboard</div>
+        <div class="tb-breadcrumb" id="breadcrumb">Dwijendra Edotel › Housekeeping</div>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <button class="btn btn-outline btn-sm" onclick="go('tasks');setTimeout(()=>openNewTask(),100)">+ New Task</button>
+      <button class="btn btn-teal btn-sm" onclick="go('floorplan')">🏨 Room Board</button>
+    </div>
+  </div>
+  <div class="content" id="content"></div>
+</main>
+</div>
+
+<!-- MODAL -->
+<div class="overlay" id="overlay" onclick="closeOverlay(event)">
+  <div class="modal" id="modal-box">
+    <div class="mh">
+      <h2 id="modal-title">—</h2>
+      <button class="mclose" onclick="closeModal()">✕</button>
+    </div>
+    <div class="mb" id="modal-body"></div>
+    <div class="mf" id="modal-footer"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ════════════════════════════════════════════════════════════
+// DATA
+// ════════════════════════════════════════════════════════════
+
+// Rooms — synced from PMS
+const ROOMS = [
+  {id:'101',type:'Standard',floor:1,status:'VC',view:'Garden',guest:null,checkout:null},
+  {id:'102',type:'Standard',floor:1,status:'OC',view:'Garden',guest:'Agus Pratama',checkout:'2025-07-17'},
+  {id:'103',type:'Standard',floor:1,status:'VD',view:'Garden',guest:null,checkout:null},
+  {id:'104',type:'Superior',floor:1,status:'DND',view:'Pool',guest:'Nguyen Van Nam',checkout:'2025-07-16'},
+  {id:'105',type:'Superior',floor:1,status:'OC',view:'Pool',guest:'Nguyen Van Nam',checkout:'2025-07-16'},
+  {id:'201',type:'Standard',floor:2,status:'VC',view:'Garden',guest:null,checkout:null},
+  {id:'202',type:'Standard',floor:2,status:'Insp',view:'Garden',guest:null,checkout:null},
+  {id:'203',type:'Deluxe',floor:2,status:'OC',view:'Sea',guest:'PT. Bali Sejahtera',checkout:'2025-07-19'},
+  {id:'204',type:'Deluxe',floor:2,status:'OC',view:'Sea',guest:'Sarah Johnson',checkout:'2025-07-18'},
+  {id:'205',type:'Deluxe',floor:2,status:'VD',view:'Sea',guest:null,checkout:null},
+  {id:'301',type:'Suite',floor:3,status:'VC',view:'Sea',guest:null,checkout:null},
+  {id:'302',type:'Suite',floor:3,status:'OOO',view:'Sea',guest:null,checkout:null},
+  {id:'303',type:'Family',floor:3,status:'OC',view:'Garden',guest:'Group SMA 2',checkout:'2025-07-19'},
+  {id:'304',type:'Family',floor:3,status:'VD',view:'Garden',guest:null,checkout:null},
+  {id:'305',type:'Connecting',floor:3,status:'Ready',view:'Garden',guest:null,checkout:null},
+];
+
+// Staff
+const STAFF = [
+  {id:'S001',name:'Ni Ketut Sari',role:'Room Attendant',floor:1,avatar:'KS'},
+  {id:'S002',name:'I Wayan Arta',role:'Room Attendant',floor:2,avatar:'WA'},
+  {id:'S003',name:'Ni Made Dewi',role:'Room Attendant',floor:3,avatar:'MD'},
+  {id:'S004',name:'I Putu Agus',role:'Houseman',floor:null,avatar:'PA'},
+  {id:'S005',name:'Ni Luh Ayu',role:'Linen Supervisor',floor:null,avatar:'LA'},
+  {id:'S006',name:'I Nyoman Bayu',role:'Floor Supervisor',floor:null,avatar:'NB'},
+];
+
+// Tasks
+let TASKS = [
+  {id:'T001',room:'103',type:'Making Up Room',status:'Pending',staff:'S001',priority:'High',note:'Guest checked out — priority cleaning',created:'07:30',completedAt:null,module:'M3'},
+  {id:'T002',room:'205',type:'Making Up Room',status:'In Progress',staff:'S002',priority:'Normal',note:'',created:'08:00',completedAt:null,module:'M3'},
+  {id:'T003',room:'304',type:'Making Up Room',status:'Pending',staff:'S003',priority:'Normal',note:'',created:'08:00',completedAt:null,module:'M3'},
+  {id:'T004',room:'102',type:'Turn Down Service',status:'Pending',staff:'S001',priority:'Normal',note:'Guest requested 9 PM',created:'09:00',completedAt:null,module:'M5'},
+  {id:'T005',room:'104',type:'DND Clearance',status:'Pending',staff:'S002',priority:'High',note:'DND since morning — check by 2PM',created:'09:30',completedAt:null,module:'M3'},
+  {id:'T006',room:'Lobby',type:'Public Area Cleaning',status:'Done',staff:'S004',priority:'Normal',note:'Morning round',created:'06:00',completedAt:'07:45',module:'M4'},
+  {id:'T007',room:'Pool Area',type:'Public Area Cleaning',status:'Done',staff:'S004',priority:'Normal',note:'Pool deck & restroom',created:'06:00',completedAt:'08:15',module:'M4'},
+  {id:'T008',room:'302',type:'Maintenance Report',status:'Pending',staff:'S006',priority:'High',note:'AC malfunction — reported to engineering',created:'08:30',completedAt:null,module:'M2'},
+];
+let taskCounter = 9;
+
+// Linen Inventory
+let LINEN = [
+  {id:'L001',item:'Bed Sheet (Single)',qty:120,clean:95,dirty:18,inService:7,minStock:30},
+  {id:'L002',item:'Bed Sheet (Double)',qty:80,clean:62,dirty:12,inService:6,minStock:20},
+  {id:'L003',item:'Pillow Case',qty:200,clean:160,dirty:32,inService:8,minStock:50},
+  {id:'L004',item:'Bath Towel',qty:150,clean:110,dirty:28,inService:12,minStock:40},
+  {id:'L005',item:'Hand Towel',qty:150,clean:108,dirty:30,inService:12,minStock:40},
+  {id:'L006',item:'Face Towel',qty:100,clean:78,dirty:16,inService:6,minStock:25},
+  {id:'L007',item:'Bath Mat',qty:60,clean:45,dirty:12,inService:3,minStock:15},
+  {id:'L008',item:'Duvet Cover',qty:60,clean:48,dirty:8,inService:4,minStock:15},
+];
+
+// Checklist templates per task type
+const CHECKLISTS = {
+  'Making Up Room': [
+    {cat:'Entry',items:['Knock on door and announce "Housekeeping"','Enter the room and open curtains / blinds','Switch off AC if set unusually low','Place room attendant trolley at door']},
+    {cat:'Stripping',items:['Remove used linen from bed','Collect all used towels from bathroom','Empty all waste bins','Remove used amenities and place in trolley']},
+    {cat:'Bathroom',items:['Clean toilet bowl inside and outside','Clean washbasin and counter','Clean bathtub / shower cubicle','Polish all chrome fittings','Replace toiletries (soap, shampoo, conditioner, dental kit)','Replace fresh towels (bath, hand, face, bath mat)','Mop bathroom floor']},
+    {cat:'Bedroom',items:['Dust all furniture surfaces (top to bottom)','Wipe TV screen and remote control','Wipe telephone and buttons','Make the bed (fitted sheet, top sheet, pillow cases)','Place bed runner and cushions','Replenish minibar and check seal','Replace writing materials and hotel directory','Vacuum carpet / mop hard floor']},
+    {cat:'Final Check',items:['Spray air freshener','Check all lights functioning','Set AC to hotel default (23°C)','Lock room and update room status to "Inspected"']},
+  ],
+  'Turn Down Service': [
+    {cat:'Preparation',items:['Knock and announce "Housekeeping — Turn Down Service"','Set mood lighting (bedside lamp only)','Draw curtains']},
+    {cat:'Bed',items:['Turn down bed cover on one side (45° fold)','Place sleep amenity on pillow (mint, card)','Position slippers beside bed']},
+    {cat:'Bathroom',items:['Fold towel ends in fan or rose shape','Refresh toiletries if needed','Empty waste bin']},
+    {cat:'Final',items:['Place weather card / breakfast menu on bedside','Set Do-Not-Disturb card visible on door handle','Dim lights to turndown setting']},
+  ],
+  'Public Area Cleaning': [
+    {cat:'Lobby',items:['Sweep and mop lobby floor','Wipe reception counter','Clean glass doors (inside & outside)','Empty lobby ashtrays / dustbins','Dust furniture and decorative items','Arrange lobby sofas and magazines']},
+    {cat:'Restroom',items:['Check and restock toilet paper & soap','Clean all WC units','Clean mirrors and sinks','Mop restroom floor','Refresh air freshener']},
+    {cat:'Corridor',items:['Vacuum corridor carpet','Wipe skirting boards and light switches','Check for burnt-out corridor lights','Spot-clean walls if needed']},
+  ],
+  'DND Clearance': [
+    {cat:'Protocol',items:['Record DND time on logsheet','Call guest room — no answer × 3','Contact supervisor before entry','Enter with supervisor if welfare concern']},
+    {cat:'Action',items:['Offer express service or schedule later','Update room status in system','Leave housekeeping note under door if no contact']},
+  ],
+  'Maintenance Report': [
+    {cat:'Report',items:['Log fault type and location','Take photo evidence (if possible)','Submit to Engineering via work order form','Update room status to OOO if needed','Follow-up within 2 hours']},
+  ],
+};
+
+// PROTA Modules
+const MODULES = [
+  {id:'M1',num:'Module 1',title:'HK Department Structure & Job Descriptions',jp:12,icon:'🏢',desc:'Organizational chart, roles and responsibilities, communication lines within the Housekeeping Department.',
+   topics:['HK organisational chart (Executive Housekeeper → Room Attendant)','Job description: Room Attendant, Houseman, Linen Attendant, Floor Supervisor','Shift system and morning briefing procedure','Coordination with Front Office and Engineering'],
+   activities:['Draw and label HK org chart','Role-play morning briefing','Match job descriptions to correct roles'],progress:75},
+  {id:'M2',num:'Module 2',title:'Special Project Cleaning',jp:12,icon:'🧹',desc:'Deep cleaning procedures for rooms, public areas, and back-of-house spaces including special projects.',
+   topics:['Definition and schedule of special project cleaning','Room deep cleaning (behind furniture, AC filter, windows)','Upholstery and carpet shampooing','Cleaning chemicals: types, dilution ratios, MSDS'],
+   activities:['Identify cleaning chemicals and safe usage','Practical deep cleaning simulation','Fill out project cleaning logsheet'],progress:40},
+  {id:'M3',num:'Module 3',title:'SOP Making Up Room',jp:32,icon:'🛏️',desc:'Complete procedures for preparing occupied, vacant, and check-out rooms to hotel standard.',
+   topics:['Types of room status and their implications','Stripping and making the bed (single/double/twin)','Bathroom cleaning sequence (top-to-bottom)','Minibar, amenities replenishment, and room check'],
+   activities:['Making bed drill (timed — target: 12 min/room)','Bathroom cleaning station practice','Full room make-up simulation','Room inspection using hotel checklist'],progress:60},
+  {id:'M4',num:'Module 4',title:'Public Area Cleaning',jp:20,icon:'🏛️',desc:'Cleaning procedures for lobby, corridors, pool area, restaurant, and restrooms.',
+   topics:['Classification of public areas in a hotel','Cleaning frequency and schedule','Floor care: sweeping, mopping, scrubbing, polishing','Restroom hygiene and sanitation standards'],
+   activities:['Map hotel public areas and assign cleaning frequencies','Mop technique practicum','Restroom checklist completion','Lobby arrangement practical'],progress:50},
+  {id:'M5',num:'Module 5',title:'Turn Down Service',jp:6,icon:'🌙',desc:'Evening preparation of guest rooms including bed folding, amenity placement, and atmosphere setting.',
+   topics:['Purpose and timing of turn down service','Bed fold techniques and presentation','Amenity placement: sleep menu, mints, card, slippers','Lighting and atmosphere setup'],
+   activities:['Turn down service simulation (timed)','Amenity arrangement competition','Guest interaction role-play during service'],progress:30},
+  {id:'M6',num:'Module 6',title:'Inventories',jp:16,icon:'📦',desc:'Linen inventory management, guest supply control, cleaning equipment maintenance and recording.',
+   topics:['Linen cycle: clean → issue → use → collect → laundry','Par stock calculation and minimum stock levels','Guest supplies: types, par stock, storage','Equipment maintenance log and PPE'],
+   activities:['Calculate par stock for a 15-room floor','Linen room simulation: sorting, counting, recording','Complete inventory form and discrepancy report'],progress:20},
+  {id:'M7',num:'Module 7',title:'Excellence Service & Hospitality Attitude',jp:4,icon:'⭐',desc:'Professional attitude, guest interaction etiquette, handling requests, and delivering memorable service.',
+   topics:['Grooming and personal hygiene standards for HK staff','Verbal and non-verbal communication with guests','Handling special requests and complaints','Going beyond: personalised service examples'],
+   activities:['Grooming self-assessment using hotel checklist','Complaint handling role-play','Reflection: "My best guest experience" presentation'],progress:90},
+];
+
+// SOPs (standalone reference)
+const SOPS = {
+  'Making Up Room (Checkout)': {steps:[
+    {t:'Check Room Status',d:'Verify room is listed as Checkout (CO) in the PMS system before proceeding.'},
+    {t:'Prepare Trolley',d:'Load trolley with: fresh linen set, bath towels (3 types), amenities kit, cleaning chemicals, vacuum cleaner.'},
+    {t:'Enter the Room',d:'Knock 3× and announce "Housekeeping". Enter and place trolley blocking door.'},
+    {t:'Open & Ventilate',d:'Open curtains and windows for 5 minutes. Check for guest left-behind items.'},
+    {t:'Strip the Bed',d:'Remove all used linen — sheets, pillow cases, duvet cover. Place directly in linen bag on trolley.'},
+    {t:'Collect Towels & Amenities',d:'Remove used towels from bathroom. Discard used amenities. Empty all waste bins.'},
+    {t:'Clean Bathroom',d:'Apply toilet cleaner inside bowl. Clean from top to bottom: mirror, shelf, sink, bathtub, toilet. Mop floor.'},
+    {t:'Make the Bed',d:'Lay fitted sheet, top sheet (45cm overhang), pillow cases, duvet cover. Fold corners tightly.'},
+    {t:'Clean Bedroom',d:'Dust top to bottom. Wipe all surfaces, TV, phone. Vacuum floor. Replenish minibar & stationery.'},
+    {t:'Inspect & Update',d:'Do final inspection check against room checklist. Update room status to "Inspected" in system.'},
+  ]},
+  'Turn Down Service': {steps:[
+    {t:'Timing',d:'Commence turn down after 6:00 PM. Check DND status before approaching room.'},
+    {t:'Knock & Enter',d:'Knock 3× and announce "Housekeeping — Turn Down Service".'},
+    {t:'Lighting',d:'Switch off main lights. Turn on bedside lamps only to create ambient atmosphere.'},
+    {t:'Curtains',d:'Close all curtains and blackout lining.'},
+    {t:'Bed Fold',d:'Turn down bed on one side (guest\'s preference side if known). Fold at 45° angle. Place mint / card on pillow.'},
+    {t:'Slippers',d:'Place bath slippers neatly beside bed on the folded side.'},
+    {t:'Bathroom Refresh',d:'Fold towels decoratively. Refresh amenities if low. Empty bin.'},
+    {t:'Final Touches',d:'Place breakfast card on bedside. Display DND card on door handle. Leave room quietly.'},
+  ]},
+  'Public Area — Lobby Cleaning': {steps:[
+    {t:'Time Schedule',d:'Lobby cleaning every 2 hours. Peak times: 06:00, 10:00, 14:00, 18:00, 22:00.'},
+    {t:'Glass Doors',d:'Clean with glass cleaner top-to-bottom using microfibre cloth. No streaks.'},
+    {t:'Reception Counter',d:'Wipe with multi-purpose cleaner. Arrange display items neatly.'},
+    {t:'Lobby Floor',d:'Sweep, then wet mop using figure-8 technique. Place wet floor signage.'},
+    {t:'Furniture',d:'Dust all surfaces. Straighten cushions and magazines. Remove debris.'},
+    {t:'Waste Bins',d:'Empty all bins. Replace liners. Clean exterior of bin.'},
+    {t:'Signage',d:'Check all directional signage is clean and properly positioned.'},
+  ]},
+  'Linen Control': {steps:[
+    {t:'Morning Count',d:'Count all clean linen in linen room. Record on daily linen tally sheet.'},
+    {t:'Issue to Floors',d:'Issue linen per room par: 1 bed set + 3 towels per occupied room, plus 20% buffer.'},
+    {t:'Collect Soiled Linen',d:'Room attendants bag soiled linen separately. Deliver to laundry chute by end of shift.'},
+    {t:'Laundry Handover',d:'Hand over to laundry with count sheet. Both parties sign.'},
+    {t:'Evening Count',d:'Count returned clean linen. Reconcile with morning figure. Report discrepancies.'},
+  ]},
+};
+
+// ════════════════════════════════════════════════════════════
+// UTILITIES
+// ════════════════════════════════════════════════════════════
+function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),3000);}
+function today(){return new Date().toISOString().split('T')[0];}
+function now(){return new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});}
+function fc(n,c){return `<span style="color:${c};font-weight:600">${n}</span>`;}
+
+function statusBadge(s){
+  const m={VC:'b-vc',VD:'b-vd',OC:'b-oc',OOO:'b-ooo',DND:'b-dnd',Insp:'b-insp',Ready:'b-ready'};
+  const l={VC:'Vacant Clean',VD:'Vacant Dirty',OC:'Occupied',OOO:'Out of Order',DND:'Do Not Disturb',Insp:'Inspected',Ready:'Ready'};
+  return `<span class="badge ${m[s]||''}">${l[s]||s}</span>`;
+}
+function taskBadge(s){
+  const m={Pending:'b-pending','In Progress':'b-inprog',Done:'b-done',Skipped:'b-skip'};
+  return `<span class="badge ${m[s]||''}">${s}</span>`;
+}
+function prioBadge(p){return p==='High'?`<span class="badge b-priority">⚡ High</span>`:`<span class="badge b-vc" style="font-size:9px">Normal</span>`;}
+function staffName(id){const s=STAFF.find(x=>x.id===id);return s?s.name:'Unassigned';}
+
+// update sidebar counts
+function updateCounts(){
+  const vd=ROOMS.filter(r=>r.status==='VD').length;
+  const tasks=TASKS.filter(t=>t.status==='Pending'||t.status==='In Progress').length;
+  document.getElementById('cnt-vd').textContent=vd;
+  document.getElementById('cnt-tasks').textContent=tasks;
+}
+
+// clock
+function tick(){
+  const n=new Date();
+  document.getElementById('clock').textContent=
+    n.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'})+
+    '  '+n.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+}
+setInterval(tick,1000);tick();
+
+// ════════════════════════════════════════════════════════════
+// NAVIGATION
+// ════════════════════════════════════════════════════════════
+const pageLabels={dashboard:'Housekeeping Dashboard',floorplan:'Room Status Board',tasks:'Task Management',assignments:'Staff Assignments',sop:'SOP Library',curriculum:'PROTA Curriculum',checklist:'Room Checklists',reports:'HK Reports',linen:'Linen & Inventory'};
+const pageRenderers={dashboard:renderDashboard,floorplan:renderFloorPlan,tasks:renderTasks,assignments:renderAssignments,sop:renderSOP,curriculum:renderCurriculum,checklist:renderChecklist,reports:renderReports,linen:renderLinen};
+
+function go(page){
+  document.querySelectorAll('.sb-item').forEach(i=>i.classList.remove('active'));
+  document.querySelectorAll('.sb-item').forEach(i=>{
+    if(i.getAttribute('onclick')&&i.getAttribute('onclick').includes(`'${page}'`))i.classList.add('active');
+  });
+  document.getElementById('page-title').textContent=pageLabels[page]||page;
+  document.getElementById('breadcrumb').textContent=`Dwijendra Edotel › Housekeeping › ${pageLabels[page]||page}`;
+  const fn=pageRenderers[page];
+  if(fn)document.getElementById('content').innerHTML=fn();
+  updateCounts();
+}
+
+// ════════════════════════════════════════════════════════════
+// DASHBOARD
+// ════════════════════════════════════════════════════════════
+function renderDashboard(){
+  const total=ROOMS.length;
+  const vc=ROOMS.filter(r=>r.status==='VC').length;
+  const vd=ROOMS.filter(r=>r.status==='VD').length;
+  const oc=ROOMS.filter(r=>r.status==='OC').length;
+  const ooo=ROOMS.filter(r=>r.status==='OOO').length;
+  const dnd=ROOMS.filter(r=>r.status==='DND').length;
+  const pendingTasks=TASKS.filter(t=>t.status==='Pending').length;
+  const doneTasks=TASKS.filter(t=>t.status==='Done').length;
+
+  const urgentRooms=ROOMS.filter(r=>r.status==='VD');
+  const inprogTasks=TASKS.filter(t=>t.status==='In Progress');
+  const highPri=TASKS.filter(t=>t.status==='Pending'&&t.priority==='High');
+
+  return `
+<div class="stats-row">
+  <div class="stat teal"><div class="stat-label">Total Rooms</div><div class="stat-value">${total}</div><div class="stat-sub">Floors 1–3</div></div>
+  <div class="stat green"><div class="stat-label">Vacant Clean</div><div class="stat-value">${vc}</div><div class="stat-sub">Ready for check-in</div></div>
+  <div class="stat orange"><div class="stat-label">Need Cleaning</div><div class="stat-value">${vd}</div><div class="stat-sub">Vacant Dirty</div></div>
+  <div class="stat gold"><div class="stat-label">Occupied</div><div class="stat-value">${oc+dnd}</div><div class="stat-sub">Inc. ${dnd} DND</div></div>
+  <div class="stat red"><div class="stat-label">Out of Order</div><div class="stat-value">${ooo}</div><div class="stat-sub">Maintenance</div></div>
+</div>
+
+<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;margin-bottom:20px">
+  <div class="card">
+    <div class="card-header"><h3>🔴 Urgent — Needs Cleaning</h3></div>
+    <div class="card-body" style="padding:0 20px">
+      ${urgentRooms.length===0?`<div class="empty-st"><div class="ei">✨</div><p>All rooms clean!</p></div>`:
+      urgentRooms.map(r=>`<div class="assign-card">
+        <div class="assign-avatar" style="background:#FFEDD5;color:#C2410C">${r.id}</div>
+        <div class="assign-info"><div class="assign-name">${r.type} — Rm ${r.id}</div><div class="assign-rooms">Floor ${r.floor} · ${r.view} View</div></div>
+        <button class="btn btn-teal btn-xs" onclick="assignTaskQuick('${r.id}')">Assign</button>
+      </div>`).join('')}
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><h3>⚡ High Priority Tasks</h3></div>
+    <div class="card-body" style="padding:0 20px">
+      ${highPri.length===0?`<div class="empty-st" style="padding:20px"><div class="ei">✓</div><p>No urgent tasks</p></div>`:
+      highPri.map(t=>`<div class="assign-card">
+        <div class="assign-avatar" style="background:#FEE2E2;color:#991B1B">⚡</div>
+        <div class="assign-info"><div class="assign-name">${t.type}</div><div class="assign-rooms">Rm ${t.room} · ${staffName(t.staff)}</div></div>
+        ${taskBadge(t.status)}
+      </div>`).join('')}
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><h3>📊 Today's Progress</h3></div>
+    <div class="card-body">
+      ${STAFF.filter(s=>s.role==='Room Attendant').map(s=>{
+        const myDone=TASKS.filter(t=>t.staff===s.id&&t.status==='Done').length;
+        const myAll=TASKS.filter(t=>t.staff===s.id).length;
+        const pct=myAll>0?Math.round(myDone/myAll*100):0;
+        return`<div style="margin-bottom:12px">
+          <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px">
+            <span>${s.name}</span><span style="color:var(--teal);font-weight:600">${myDone}/${myAll}</span>
+          </div>
+          <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
+        </div>`;
+      }).join('')}
+      <div class="section-div"></div>
+      <div style="display:flex;justify-content:space-between;font-size:12px">
+        <span>Tasks Completed</span><span style="font-weight:600;color:var(--teal)">${doneTasks} / ${TASKS.length}</span>
+      </div>
+      <div class="progress-bar" style="margin-top:6px"><div class="progress-fill" style="width:${Math.round(doneTasks/TASKS.length*100)}%;background:var(--gold)"></div></div>
+    </div>
+  </div>
+</div>
+
+<div style="display:grid;grid-template-columns:2fr 1fr;gap:16px">
+  <div class="card">
+    <div class="card-header"><h3>All Active Tasks</h3><button class="btn btn-teal btn-sm" onclick="go('tasks')">View All</button></div>
+    <div class="tw">
+      <table><thead><tr><th>Task</th><th>Room</th><th>Staff</th><th>Priority</th><th>Status</th><th>Created</th><th></th></tr></thead>
+      <tbody>
+        ${TASKS.filter(t=>t.status!=='Done').slice(0,6).map(t=>`<tr>
+          <td><strong>${t.type}</strong></td>
+          <td>${t.room}</td>
+          <td style="font-size:11px">${staffName(t.staff)}</td>
+          <td>${prioBadge(t.priority)}</td>
+          <td>${taskBadge(t.status)}</td>
+          <td class="mono" style="font-size:11px">${t.created}</td>
+          <td><button class="btn btn-outline btn-xs" onclick="viewTask('${t.id}')">Open</button></td>
+        </tr>`).join('')}
+      </tbody></table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><h3>🎓 PROTA Progress</h3></div>
+    <div class="card-body">
+      ${MODULES.map(m=>`<div style="margin-bottom:10px">
+        <div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:3px">
+          <span>${m.icon} ${m.title.substring(0,28)}${m.title.length>28?'…':''}</span>
+          <span style="color:var(--teal);font-weight:600">${m.progress}%</span>
+        </div>
+        <div class="progress-bar" style="height:5px"><div class="progress-fill" style="width:${m.progress}%"></div></div>
+      </div>`).join('')}
+      <button class="btn btn-outline btn-sm" style="width:100%;margin-top:10px;justify-content:center" onclick="go('curriculum')">View Curriculum →</button>
+    </div>
+  </div>
+</div>`;
+}
+
+// ════════════════════════════════════════════════════════════
+// ROOM STATUS BOARD
+// ════════════════════════════════════════════════════════════
+function renderFloorPlan(){
+  const floors=[1,2,3];
+  const statusMap={VC:'Vacant Clean',VD:'Vacant Dirty',OC:'Occupied',OOO:'Out of Order',DND:'Do Not Disturb',Insp:'Inspected',Ready:'Ready'};
+  const dotColor={VC:'#22C55E',VD:'#F97316',OC:'#3B82F6',OOO:'#EF4444',DND:'#A855F7',Insp:'#6366F1',Ready:'#10B981'};
+
+  return `
+<div class="legend">
+  ${Object.entries(statusMap).map(([k,v])=>`<div class="leg"><div class="leg-dot" style="background:${dotColor[k]}"></div>${v}</div>`).join('')}
+</div>
+<div class="filter-bar" style="margin-bottom:16px">
+  <select class="filter-s" id="floor-filter" onchange="filterFloor()">
+    <option value="">All Floors</option><option value="1">Floor 1</option><option value="2">Floor 2</option><option value="3">Floor 3</option>
+  </select>
+  <select class="filter-s" id="status-filter" onchange="filterFloor()">
+    <option value="">All Statuses</option>${Object.entries(statusMap).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}
+  </select>
+  <button class="btn btn-teal btn-sm" onclick="go('tasks');setTimeout(()=>openNewTask(),100)">+ Assign Cleaning Task</button>
+</div>
+<div id="floor-rooms">${renderFloorRooms(ROOMS)}</div>`;
+}
+
+function renderFloorRooms(rooms){
+  const floors=[1,2,3];
+  return floors.map(fl=>{
+    const flRooms=rooms.filter(r=>r.floor===fl);
+    if(!flRooms.length)return'';
+    return`<div class="room-section-wrap">
+      <div class="floor-label">Floor ${fl} — ${flRooms.length} rooms</div>
+      <div class="room-grid">
+        ${flRooms.map(r=>`<div class="room-card ${r.status}" onclick="editRoomStatus('${r.id}')">
+          <div class="rc-num">${r.id}</div>
+          <div class="rc-type">${r.type}</div>
+          ${statusBadge(r.status)}
+          ${r.guest?`<div class="rc-guest">${r.guest.split(' ')[0]}</div>`:''}
+          ${r.checkout?`<div class="rc-ta">CO: ${r.checkout}</div>`:''}
+        </div>`).join('')}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function filterFloor(){
+  const fl=document.getElementById('floor-filter').value;
+  const st=document.getElementById('status-filter').value;
+  const filtered=ROOMS.filter(r=>(!fl||r.floor==fl)&&(!st||r.status===st));
+  document.getElementById('floor-rooms').innerHTML=renderFloorRooms(filtered);
+}
+
+function editRoomStatus(id){
+  const room=ROOMS.find(r=>r.id===id);if(!room)return;
+  const tasks=TASKS.filter(t=>t.room===id&&t.status!=='Done');
+  document.getElementById('modal-box').classList.remove('lg');
+  document.getElementById('modal-title').textContent=`Room ${id} — ${room.type}`;
+  document.getElementById('modal-body').innerHTML=`
+<div style="display:flex;gap:14px;margin-bottom:16px;font-size:12px;flex-wrap:wrap">
+  <div><strong>Floor:</strong> ${room.floor}</div>
+  <div><strong>View:</strong> ${room.view}</div>
+  <div><strong>Current Status:</strong> ${statusBadge(room.status)}</div>
+  ${room.guest?`<div><strong>Guest:</strong> ${room.guest}</div>`:''}
+  ${room.checkout?`<div><strong>Checkout:</strong> ${room.checkout}</div>`:''}
+</div>
+${tasks.length?`<div class="info-box">⚠ Active tasks for this room: ${tasks.map(t=>t.type).join(', ')}</div>`:''}
+<div class="fsec-title">Update Room Status</div>
+<div class="form-grid">
+  <div class="fg"><label>New Status</label>
+    <select id="new-status">
+      ${['VC','VD','OC','OOO','DND','Insp','Ready'].map(s=>`<option value="${s}"${s===room.status?' selected':''}>${s==='VC'?'Vacant Clean':s==='VD'?'Vacant Dirty':s==='OC'?'Occupied':s==='OOO'?'Out of Order':s==='DND'?'Do Not Disturb':s==='Insp'?'Inspected':'Ready'} (${s})</option>`).join('')}
+    </select>
+  </div>
+  <div class="fg"><label>Assign Staff (optional)</label>
+    <select id="assign-staff-r">
+      <option value="">No assignment</option>
+      ${STAFF.map(s=>`<option value="${s.id}">${s.name} — ${s.role}</option>`).join('')}
+    </select>
+  </div>
+  <div class="fg full"><label>Note</label><textarea id="room-note" placeholder="Maintenance note, special remarks..."></textarea></div>
+</div>`;
+  document.getElementById('modal-footer').innerHTML=`
+    <button class="btn btn-outline btn-sm" onclick="closeModal()">Cancel</button>
+    <button class="btn btn-teal btn-sm" onclick="saveRoomStatus('${id}')">Update Status</button>`;
+  openModal();
+}
+function saveRoomStatus(id){
+  const room=ROOMS.find(r=>r.id===id);
+  if(room){room.status=document.getElementById('new-status').value;}
+  closeModal();toast(`✓ Room ${id} updated to ${document.getElementById?'':''}${room.status}`);go('floorplan');
+}
+
+// ════════════════════════════════════════════════════════════
+// TASKS
+// ════════════════════════════════════════════════════════════
+function renderTasks(){
+  return `
+<div class="filter-bar">
+  <input class="search-i" id="t-search" placeholder="Search room, type, staff..." oninput="filterTasks()">
+  <select class="filter-s" id="t-status" onchange="filterTasks()">
+    <option value="">All Statuses</option><option>Pending</option><option>In Progress</option><option>Done</option><option>Skipped</option>
+  </select>
+  <select class="filter-s" id="t-type" onchange="filterTasks()">
+    <option value="">All Types</option>
+    <option>Making Up Room</option><option>Turn Down Service</option><option>Public Area Cleaning</option><option>DND Clearance</option><option>Maintenance Report</option>
+  </select>
+  <button class="btn btn-teal btn-sm" id="new-task-btn" onclick="openNewTask()">+ New Task</button>
+</div>
+<div class="card">
+  <div class="tw">
+    <table><thead><tr><th>ID</th><th>Task Type</th><th>Room / Area</th><th>Staff Assigned</th><th>Priority</th><th>Status</th><th>Created</th><th>Completed</th><th>Action</th></tr></thead>
+    <tbody id="task-tbody">${renderTaskRows(TASKS)}</tbody>
+    </table>
+  </div>
+</div>`;
+}
+function renderTaskRows(data){
+  if(!data.length)return`<tr><td colspan="9" style="text-align:center;padding:30px;color:var(--text-soft)">No tasks found</td></tr>`;
+  return data.map(t=>`<tr>
+    <td><span class="mono" style="font-size:11px">${t.id}</span></td>
+    <td><strong style="font-size:12px">${t.type}</strong></td>
+    <td>${t.room}</td>
+    <td style="font-size:11px">${staffName(t.staff)}</td>
+    <td>${prioBadge(t.priority)}</td>
+    <td>${taskBadge(t.status)}</td>
+    <td class="mono" style="font-size:11px">${t.created}</td>
+    <td class="mono" style="font-size:11px;color:var(--teal)">${t.completedAt||'—'}</td>
+    <td>
+      <button class="btn btn-outline btn-xs" onclick="viewTask('${t.id}')">Open</button>
+      ${t.status!=='Done'?`<button class="btn btn-success btn-xs" style="margin-left:4px" onclick="markDone('${t.id}')">✓ Done</button>`:''}
+    </td>
+  </tr>`).join('');
+}
+function filterTasks(){
+  const q=(document.getElementById('t-search').value||'').toLowerCase();
+  const st=document.getElementById('t-status').value;
+  const ty=document.getElementById('t-type').value;
+  const f=TASKS.filter(t=>(!q||(t.room+t.type+staffName(t.staff)).toLowerCase().includes(q))&&(!st||t.status===st)&&(!ty||t.type===ty));
+  document.getElementById('task-tbody').innerHTML=renderTaskRows(f);
+}
+
+function openNewTask(){
+  document.getElementById('modal-box').classList.remove('lg');
+  document.getElementById('modal-title').textContent='Create New Task';
+  document.getElementById('modal-body').innerHTML=`
+<div class="form-grid">
+  <div class="fg"><label>Task Type *</label>
+    <select id="nt-type">
+      <option>Making Up Room</option><option>Turn Down Service</option><option>Public Area Cleaning</option><option>DND Clearance</option><option>Maintenance Report</option>
+    </select>
+  </div>
+  <div class="fg"><label>Room / Area *</label>
+    <select id="nt-room">
+      ${ROOMS.map(r=>`<option value="${r.id}">${r.id} — ${r.type} (${r.status})</option>`).join('')}
+      <option value="Lobby">Lobby</option><option value="Pool Area">Pool Area</option><option value="Restaurant">Restaurant</option><option value="Corridor F1">Corridor Floor 1</option>
+    </select>
+  </div>
+  <div class="fg"><label>Assign Staff *</label>
+    <select id="nt-staff">
+      ${STAFF.map(s=>`<option value="${s.id}">${s.name} — ${s.role}</option>`).join('')}
+    </select>
+  </div>
+  <div class="fg"><label>Priority</label>
+    <select id="nt-prio"><option>Normal</option><option>High</option></select>
+  </div>
+  <div class="fg full"><label>Note</label><textarea id="nt-note" placeholder="Instructions, special request, guest note..."></textarea></div>
+</div>`;
+  document.getElementById('modal-footer').innerHTML=`
+    <button class="btn btn-outline btn-sm" onclick="closeModal()">Cancel</button>
+    <button class="btn btn-teal btn-sm" onclick="submitTask()">Create Task</button>`;
+  openModal();
+}
+function submitTask(){
+  const ty=document.getElementById('nt-type').value;
+  const rm=document.getElementById('nt-room').value;
+  if(!rm){toast('⚠ Please select a room.');return;}
+  const modMap={'Making Up Room':'M3','Turn Down Service':'M5','Public Area Cleaning':'M4','DND Clearance':'M3','Maintenance Report':'M2'};
+  const newT={
+    id:'T'+String(taskCounter).padStart(3,'0'),
+    room:rm,type:ty,
+    status:'Pending',
+    staff:document.getElementById('nt-staff').value,
+    priority:document.getElementById('nt-prio').value,
+    note:document.getElementById('nt-note').value,
+    created:now(),completedAt:null,
+    module:modMap[ty]||'M1'
+  };
+  TASKS.push(newT);taskCounter++;
+  closeModal();toast(`✓ Task ${newT.id} created for Room ${rm}`);go('tasks');
+}
+
+function markDone(id){
+  const t=TASKS.find(x=>x.id===id);
+  if(!t)return;
+  t.status='Done';t.completedAt=now();
+  const room=ROOMS.find(r=>r.id===t.room);
+  if(room&&(t.type==='Making Up Room'||t.type.includes('Cleaning'))){room.status='Insp';}
+  toast(`✓ Task ${id} marked as completed`);go('tasks');
+}
+
+function assignTaskQuick(roomId){
+  document.getElementById('modal-box').classList.remove('lg');
+  document.getElementById('modal-title').textContent=`Quick Assign — Room ${roomId}`;
+  document.getElementById('modal-body').innerHTML=`
+<div class="info-box">Creating a Making Up Room task for Room ${roomId}.</div>
+<div class="form-grid">
+  <div class="fg"><label>Assign To</label>
+    <select id="qa-staff">${STAFF.filter(s=>s.role==='Room Attendant').map(s=>`<option value="${s.id}">${s.name}</option>`).join('')}</select>
+  </div>
+  <div class="fg"><label>Priority</label><select id="qa-prio"><option>Normal</option><option>High</option></select></div>
+  <div class="fg full"><label>Note</label><textarea id="qa-note" placeholder="Any instructions..."></textarea></div>
+</div>`;
+  document.getElementById('modal-footer').innerHTML=`
+    <button class="btn btn-outline btn-sm" onclick="closeModal()">Cancel</button>
+    <button class="btn btn-teal btn-sm" onclick="submitQuickAssign('${roomId}')">Assign</button>`;
+  openModal();
+}
+function submitQuickAssign(roomId){
+  const t={id:'T'+String(taskCounter).padStart(3,'0'),room:roomId,type:'Making Up Room',status:'Pending',staff:document.getElementById('qa-staff').value,priority:document.getElementById('qa-prio').value,note:document.getElementById('qa-note').value,created:now(),completedAt:null,module:'M3'};
+  TASKS.push(t);taskCounter++;
+  closeModal();toast(`✓ Task assigned for Room ${roomId}`);go('dashboard');
+}
+
+function viewTask(id){
+  const t=TASKS.find(x=>x.id===id);if(!t)return;
+  const cl=CHECKLISTS[t.type]||[];
+  const mod=MODULES.find(m=>m.id===t.module);
+  document.getElementById('modal-box').classList.add('lg');
+  document.getElementById('modal-title').textContent=`${t.id} — ${t.type}`;
+  document.getElementById('modal-body').innerHTML=`
+<div class="info-box">🎓 This task is linked to <strong>${mod?mod.title:'—'}</strong> (${t.module})</div>
+<div class="form-grid" style="margin-bottom:16px;font-size:12px">
+  <div><strong>Room / Area:</strong> ${t.room}</div>
+  <div><strong>Assigned To:</strong> ${staffName(t.staff)}</div>
+  <div><strong>Priority:</strong> ${prioBadge(t.priority)}</div>
+  <div><strong>Status:</strong> ${taskBadge(t.status)}</div>
+  <div><strong>Created:</strong> <span class="mono">${t.created}</span></div>
+  <div><strong>Completed:</strong> <span class="mono">${t.completedAt||'—'}</span></div>
+  ${t.note?`<div class="full"><strong>Note:</strong> ${t.note}</div>`:''}
+</div>
+${cl.length?`
+  <div class="fsec-title">Interactive Checklist — ${t.type}</div>
+  ${cl.map(section=>`
+    <div style="margin-bottom:14px">
+      <div style="font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--teal);margin-bottom:6px;font-weight:600">${section.cat}</div>
+      <ul class="checklist">
+        ${section.items.map((item,i)=>`<li class="cl-item" id="cli-${id}-${section.cat}-${i}" onclick="toggleCheck(this)">
+          <div class="cl-cb"></div>
+          <div>
+            <div class="cl-text">${item}</div>
+            <div class="cl-cat">${section.cat}</div>
+          </div>
+        </li>`).join('')}
+      </ul>
+    </div>
+  `).join('')}
+`:`<div class="warn-box">No checklist available for this task type.</div>`}`;
+  document.getElementById('modal-footer').innerHTML=`
+    ${t.status!=='Done'?`<button class="btn btn-success btn-sm" onclick="markDone('${id}');closeModal()">✓ Mark Completed</button>`:''}
+    <button class="btn btn-outline btn-sm" onclick="closeModal()">Close</button>`;
+  openModal();
+}
+
+function toggleCheck(el){
+  el.classList.toggle('done');
+}
+
+// ════════════════════════════════════════════════════════════
+// STAFF ASSIGNMENTS
+// ════════════════════════════════════════════════════════════
+function renderAssignments(){
+  return `
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+  ${STAFF.map(s=>{
+    const myTasks=TASKS.filter(t=>t.staff===s.id);
+    const done=myTasks.filter(t=>t.status==='Done').length;
+    const pending=myTasks.filter(t=>t.status==='Pending').length;
+    const inprog=myTasks.filter(t=>t.status==='In Progress').length;
+    const pct=myTasks.length?Math.round(done/myTasks.length*100):0;
+    return`<div class="card">
+      <div class="card-header">
+        <div style="display:flex;align-items:center;gap:10px">
+          <div class="assign-avatar" style="width:38px;height:38px;font-size:14px">${s.avatar}</div>
+          <div><div style="font-size:14px;font-weight:600;color:var(--navy)">${s.name}</div><div style="font-size:11px;color:var(--text-soft)">${s.role}${s.floor?' · Floor '+s.floor:''}</div></div>
+        </div>
+        <div style="text-align:right">
+          <div style="font-family:'Playfair Display',serif;font-size:22px;font-weight:700;color:var(--teal)">${done}</div>
+          <div style="font-size:10px;color:var(--text-soft)">done / ${myTasks.length}</div>
+        </div>
+      </div>
+      <div class="card-body">
+        <div style="display:flex;gap:8px;margin-bottom:10px">
+          <span class="badge b-done">${done} Done</span>
+          <span class="badge b-inprog">${inprog} In Progress</span>
+          <span class="badge b-pending">${pending} Pending</span>
+        </div>
+        <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
+        <div class="section-div"></div>
+        <div style="font-size:11px;font-weight:600;color:var(--text-mid);margin-bottom:8px">ASSIGNED TASKS</div>
+        ${myTasks.length===0?`<div class="empty-st" style="padding:16px"><p>No tasks assigned</p></div>`:
+        myTasks.map(t=>`<div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--border)">
+          <div style="flex:1;font-size:12px"><strong>${t.type}</strong><br><span style="color:var(--text-soft)">Rm ${t.room}</span></div>
+          ${taskBadge(t.status)}
+          <button class="btn btn-outline btn-xs" onclick="viewTask('${t.id}')">Open</button>
+        </div>`).join('')}
+        <button class="btn btn-outline btn-sm" style="width:100%;margin-top:10px;justify-content:center" onclick="go('tasks');setTimeout(()=>openNewTask(),100)">+ Assign New Task</button>
+      </div>
+    </div>`;
+  }).join('')}
+</div>`;
+}
+
+// ════════════════════════════════════════════════════════════
+// SOP LIBRARY
+// ════════════════════════════════════════════════════════════
+function renderSOP(){
+  const keys=Object.keys(SOPS);
+  return `
+<div class="info-box">📖 Standard Operating Procedures for Dwijendra Edotel Housekeeping Department. Aligned with PROTA Housekeeping XI.</div>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:20px">
+  ${keys.map(k=>`<div class="rep-card" onclick="viewSOP('${k}')">
+    <div class="rep-icon">📋</div>
+    <div class="rep-title">${k}</div>
+    <div class="rep-desc">${SOPS[k].steps.length} steps</div>
+  </div>`).join('')}
+</div>
+<div id="sop-view"></div>`;
+}
+function viewSOP(key){
+  const sop=SOPS[key];if(!sop)return;
+  document.getElementById('sop-view').innerHTML=`
+<div class="card">
+  <div class="card-header"><h3>SOP: ${key}</h3><button class="btn btn-outline btn-sm" onclick="window.print()">🖨 Print</button></div>
+  <div class="card-body">
+    ${sop.steps.map((s,i)=>`
+    <div class="sop-step">
+      <div>
+        <div class="sop-num">${i+1}</div>
+        ${i<sop.steps.length-1?`<div style="width:2px;background:var(--teal-pale);height:30px;margin:4px auto 0 auto;"></div>`:''}
+      </div>
+      <div class="sop-body">
+        <div class="sop-title">${s.t}</div>
+        <div class="sop-desc">${s.d}</div>
+      </div>
+    </div>`).join('')}
+  </div>
+</div>`;
+  document.getElementById('sop-view').scrollIntoView({behavior:'smooth'});
+}
+
+// ════════════════════════════════════════════════════════════
+// CURRICULUM (PROTA)
+// ════════════════════════════════════════════════════════════
+function renderCurriculum(){
+  const totalJP=MODULES.reduce((s,m)=>s+m.jp,0);
+  return `
+<div class="info-box">📚 PROGRAM TAHUNAN — Housekeeping XI Perhotelan · SMK Dwijendra · 2025/2026 · Total: ${totalJP} JP</div>
+<div class="module-grid">
+  ${MODULES.map(m=>`<div class="mod-card" onclick="viewModule('${m.id}')">
+    <div class="mod-icon">${m.icon}</div>
+    <div class="mod-num">${m.num} · ${m.jp} JP</div>
+    <div class="mod-title">${m.title}</div>
+    <div style="font-size:11px;color:var(--text-soft);line-height:1.4;margin-bottom:8px">${m.desc}</div>
+    <div class="mod-progress">
+      <div class="mod-pct">${m.progress}% completed</div>
+      <div class="progress-bar"><div class="progress-fill" style="width:${m.progress}%"></div></div>
+    </div>
+  </div>`).join('')}
+</div>
+<div class="section-div"></div>
+<div class="card">
+  <div class="card-header"><h3>Capaian Pembelajaran (Learning Outcomes)</h3></div>
+  <div class="card-body">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+      ${['Understand HK department structure and job descriptions','Operate housekeeping equipment and supplies','Execute room cleaning SOP to hotel standard','Manage basic linen & laundry procedures','Apply K3LH (safety) standards and hospitality attitude'].map((cp,i)=>`
+      <div style="display:flex;align-items:flex-start;gap:10px;padding:10px;border:1px solid var(--border);border-radius:var(--rs);font-size:12px">
+        <div style="width:24px;height:24px;border-radius:50%;background:var(--teal);color:white;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0">${i+1}</div>
+        <span>${cp}</span>
+      </div>`).join('')}
+    </div>
+  </div>
+</div>`;
+}
+function viewModule(id){
+  const m=MODULES.find(x=>x.id===id);if(!m)return;
+  const relTasks=TASKS.filter(t=>t.module===id);
+  document.getElementById('modal-box').classList.add('lg');
+  document.getElementById('modal-title').textContent=`${m.icon} ${m.num}: ${m.title}`;
+  document.getElementById('modal-body').innerHTML=`
+<div style="display:flex;gap:12px;margin-bottom:14px;flex-wrap:wrap">
+  <span class="badge b-gold">${m.jp} JP</span>
+  <span class="badge b-inprog">${m.progress}% complete</span>
+</div>
+<div class="progress-bar" style="margin-bottom:16px"><div class="progress-fill" style="width:${m.progress}%"></div></div>
+<div class="fsec-title">Topics Covered</div>
+<ul style="list-style:none;display:flex;flex-direction:column;gap:6px;margin-bottom:16px">
+  ${m.topics.map(t=>`<li style="display:flex;align-items:flex-start;gap:8px;font-size:12px"><span style="color:var(--teal);margin-top:2px">▸</span>${t}</li>`).join('')}
+</ul>
+<div class="fsec-title">Student Activities</div>
+<ul style="list-style:none;display:flex;flex-direction:column;gap:6px;margin-bottom:16px">
+  ${m.activities.map(a=>`<li style="display:flex;align-items:flex-start;gap:8px;font-size:12px"><span style="color:var(--gold);margin-top:2px">✦</span>${a}</li>`).join('')}
+</ul>
+${relTasks.length?`<div class="fsec-title">Related Tasks in System</div>
+<div class="tw"><table><thead><tr><th>Task ID</th><th>Room</th><th>Staff</th><th>Status</th></tr></thead><tbody>
+${relTasks.map(t=>`<tr><td class="mono">${t.id}</td><td>${t.room}</td><td style="font-size:11px">${staffName(t.staff)}</td><td>${taskBadge(t.status)}</td></tr>`).join('')}
+</tbody></table></div>`:''}`;
+  document.getElementById('modal-footer').innerHTML=`<button class="btn btn-outline btn-sm" onclick="closeModal()">Close</button>`;
+  openModal();
+}
+
+// ════════════════════════════════════════════════════════════
+// CHECKLIST (student practice tool)
+// ════════════════════════════════════════════════════════════
+function renderChecklist(){
+  const types=Object.keys(CHECKLISTS);
+  return `
+<div class="info-box">🧑‍🎓 Use this tool during practical training to follow step-by-step room cleaning procedures. Tap each item to mark it complete.</div>
+<div class="tabs" id="cl-tabs">
+  ${types.map((t,i)=>`<div class="tab${i===0?' active':''}" onclick="switchCLTab('${t}',this)">${t}</div>`).join('')}
+</div>
+<div id="cl-body">${renderChecklistBody(types[0])}</div>`;
+}
+function renderChecklistBody(type){
+  const cl=CHECKLISTS[type]||[];
+  const total=cl.reduce((s,c)=>s+c.items.length,0);
+  return `
+<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+  <div style="font-size:12px;color:var(--text-mid)">Total: <strong>${total} steps</strong></div>
+  <div style="display:flex;gap:8px">
+    <button class="btn btn-outline btn-sm" onclick="resetAll()">↺ Reset</button>
+    <button class="btn btn-teal btn-sm" onclick="checkAll()">✓ Check All</button>
+  </div>
+</div>
+<div id="cl-progress-wrap" style="margin-bottom:16px">
+  <div style="font-size:11px;color:var(--text-mid);margin-bottom:4px"><span id="cl-done-count">0</span> / ${total} steps completed</div>
+  <div class="progress-bar"><div class="progress-fill" id="cl-prog-bar" style="width:0%"></div></div>
+</div>
+${cl.map(section=>`
+  <div style="margin-bottom:18px">
+    <div style="font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--teal);font-weight:700;margin-bottom:8px;padding:6px 10px;background:var(--teal-pale);border-radius:var(--rs)">${section.cat}</div>
+    <ul class="checklist">
+      ${section.items.map((item,i)=>`<li class="cl-item" id="cl-${section.cat}-${i}" onclick="toggleCL(this,${total})">
+        <div class="cl-cb"></div>
+        <div class="cl-text">${item}</div>
+      </li>`).join('')}
+    </ul>
+  </div>
+`).join('')}`;
+}
+function switchCLTab(type,el){
+  document.querySelectorAll('#cl-tabs .tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('cl-body').innerHTML=renderChecklistBody(type);
+}
+function toggleCL(el,total){
+  el.classList.toggle('done');
+  updateCLProgress(total);
+}
+function updateCLProgress(total){
+  const done=document.querySelectorAll('.cl-item.done').length;
+  const pct=Math.round(done/total*100);
+  const bar=document.getElementById('cl-prog-bar');
+  const cnt=document.getElementById('cl-done-count');
+  if(bar)bar.style.width=pct+'%';
+  if(cnt)cnt.textContent=done;
+  if(done===total)toast('🎉 All steps completed! Great work!');
+}
+function resetAll(){document.querySelectorAll('.cl-item').forEach(i=>i.classList.remove('done'));updateCLProgress(document.querySelectorAll('.cl-item').length);}
+function checkAll(){document.querySelectorAll('.cl-item').forEach(i=>i.classList.add('done'));const t=document.querySelectorAll('.cl-item').length;const bar=document.getElementById('cl-prog-bar');const cnt=document.getElementById('cl-done-count');if(bar)bar.style.width='100%';if(cnt)cnt.textContent=t;}
+
+// ════════════════════════════════════════════════════════════
+// REPORTS
+// ════════════════════════════════════════════════════════════
+function renderReports(){
+  return `
+<div class="rep-grid" style="margin-bottom:20px">
+  <div class="rep-card" onclick="showHKReport('daily')"><div class="rep-icon">📋</div><div class="rep-title">Daily HK Report</div><div class="rep-desc">Full room status & task summary for today</div></div>
+  <div class="rep-card" onclick="showHKReport('room-status')"><div class="rep-icon">🏨</div><div class="rep-title">Room Status Report</div><div class="rep-desc">Current status of all rooms with assignments</div></div>
+  <div class="rep-card" onclick="showHKReport('staff')"><div class="rep-icon">👥</div><div class="rep-title">Staff Productivity Report</div><div class="rep-desc">Tasks assigned, completed, and pending per staff</div></div>
+</div>
+<div id="hk-report-out"></div>`;
+}
+function showHKReport(type){
+  let html='',title='';
+  if(type==='daily'){
+    title='Daily Housekeeping Report — '+today();
+    const vc=ROOMS.filter(r=>r.status==='VC').length;
+    const vd=ROOMS.filter(r=>r.status==='VD').length;
+    const oc=ROOMS.filter(r=>r.status==='OC'||r.status==='DND').length;
+    const done=TASKS.filter(t=>t.status==='Done').length;
+    html=`<div class="stats-row">
+      <div class="stat teal"><div class="stat-label">Vacant Clean</div><div class="stat-value">${vc}</div></div>
+      <div class="stat orange"><div class="stat-label">Vacant Dirty</div><div class="stat-value">${vd}</div></div>
+      <div class="stat gold"><div class="stat-label">Occupied</div><div class="stat-value">${oc}</div></div>
+      <div class="stat green"><div class="stat-label">Tasks Done</div><div class="stat-value">${done}</div></div>
+      <div class="stat red"><div class="stat-label">Tasks Pending</div><div class="stat-value">${TASKS.filter(t=>t.status==='Pending').length}</div></div>
+    </div>
+    <div class="tw"><table><thead><tr><th>Task ID</th><th>Type</th><th>Room</th><th>Staff</th><th>Priority</th><th>Status</th><th>Created</th><th>Done At</th></tr></thead>
+    <tbody>${TASKS.map(t=>`<tr><td class="mono">${t.id}</td><td>${t.type}</td><td>${t.room}</td><td style="font-size:11px">${staffName(t.staff)}</td><td>${prioBadge(t.priority)}</td><td>${taskBadge(t.status)}</td><td class="mono">${t.created}</td><td class="mono" style="color:var(--teal)">${t.completedAt||'—'}</td></tr>`).join('')}</tbody></table></div>`;
+  }
+  else if(type==='room-status'){
+    title='Room Status Report';
+    html=`<div class="tw"><table><thead><tr><th>Room</th><th>Type</th><th>Floor</th><th>View</th><th>Status</th><th>Guest</th><th>Checkout</th><th>Active Task</th></tr></thead>
+    <tbody>${ROOMS.map(r=>{const t=TASKS.find(x=>x.room===r.id&&x.status!=='Done');return`<tr><td><strong>${r.id}</strong></td><td>${r.type}</td><td style="text-align:center">${r.floor}</td><td>${r.view}</td><td>${statusBadge(r.status)}</td><td style="font-size:11px">${r.guest||'—'}</td><td class="mono" style="font-size:11px">${r.checkout||'—'}</td><td style="font-size:11px">${t?t.type:'—'}</td></tr>`}).join('')}</tbody></table></div>`;
+  }
+  else if(type==='staff'){
+    title='Staff Productivity Report';
+    html=`<div class="tw"><table><thead><tr><th>Staff</th><th>Role</th><th>Floor</th><th>Assigned</th><th>Done</th><th>Pending</th><th>Completion</th></tr></thead>
+    <tbody>${STAFF.map(s=>{const my=TASKS.filter(t=>t.staff===s.id);const done=my.filter(t=>t.status==='Done').length;const pct=my.length?Math.round(done/my.length*100):0;return`<tr><td><strong>${s.name}</strong></td><td>${s.role}</td><td style="text-align:center">${s.floor||'—'}</td><td style="text-align:center">${my.length}</td><td style="text-align:center;color:var(--teal);font-weight:600">${done}</td><td style="text-align:center">${my.filter(t=>t.status==='Pending').length}</td><td><div class="progress-bar" style="width:80px"><div class="progress-fill" style="width:${pct}%"></div></div><span style="font-size:11px;color:var(--teal)">${pct}%</span></td></tr>`}).join('')}</tbody></table></div>`;
+  }
+  document.getElementById('hk-report-out').innerHTML=`<div class="card"><div class="card-header"><h3>${title}</h3><button class="btn btn-outline btn-sm" onclick="window.print()">🖨 Print</button></div><div class="card-body">${html}</div></div>`;
+}
+
+// ════════════════════════════════════════════════════════════
+// LINEN & INVENTORY
+// ════════════════════════════════════════════════════════════
+function renderLinen(){
+  const totalClean=LINEN.reduce((s,l)=>s+l.clean,0);
+  const totalDirty=LINEN.reduce((s,l)=>s+l.dirty,0);
+  const low=LINEN.filter(l=>l.clean<l.minStock);
+  return `
+<div class="stats-row" style="grid-template-columns:repeat(4,1fr)">
+  <div class="stat teal"><div class="stat-label">Total Items</div><div class="stat-value">${LINEN.reduce((s,l)=>s+l.qty,0)}</div></div>
+  <div class="stat green"><div class="stat-label">Clean Stock</div><div class="stat-value">${totalClean}</div></div>
+  <div class="stat orange"><div class="stat-label">In Laundry</div><div class="stat-value">${totalDirty}</div></div>
+  <div class="stat red"><div class="stat-label">Low Stock Alert</div><div class="stat-value">${low.length}</div></div>
+</div>
+${low.length?`<div class="warn-box">⚠ Low stock alert: ${low.map(l=>l.item).join(', ')}</div>`:''}
+<div class="card" style="margin-bottom:16px">
+  <div class="card-header"><h3>Linen Inventory</h3><button class="btn btn-teal btn-sm" onclick="openLinenUpdate()">+ Update Stock</button></div>
+  <div class="tw">
+    <table><thead><tr><th>Item</th><th>Total</th><th>Clean</th><th>Dirty/Laundry</th><th>In Service</th><th>Min Stock</th><th>Status</th></tr></thead>
+    <tbody>
+      ${LINEN.map(l=>`<tr>
+        <td><strong>${l.item}</strong></td>
+        <td style="text-align:center">${l.qty}</td>
+        <td style="text-align:center;color:var(--teal);font-weight:600">${l.clean}</td>
+        <td style="text-align:center;color:#F97316">${l.dirty}</td>
+        <td style="text-align:center">${l.inService}</td>
+        <td style="text-align:center">${l.minStock}</td>
+        <td>${l.clean<l.minStock?`<span class="badge b-priority">Low Stock</span>`:`<span class="badge b-done">OK</span>`}</td>
+      </tr>`).join('')}
+    </tbody>
+    </table>
+  </div>
+</div>
+<div class="card">
+  <div class="card-header"><h3>📦 Guest Supplies Checklist — Per Room</h3></div>
+  <div class="card-body">
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;font-size:12px">
+      ${[['🧴','Shampoo (35ml)','1 pc'],['🧼','Conditioner (35ml)','1 pc'],['🫧','Bath Soap','1 pc'],['🪥','Dental Kit','1 pc'],['🧴','Body Lotion (35ml)','1 pc'],['🚿','Shower Cap','1 pc'],['📝','Writing Pad & Pen','1 set'],['☕','Coffee & Tea Set','2 pcs each'],['🧴','Sanitizer','1 pc'],['🛁','Bath Amenity Tray','1 set'],['📰','Hotel Directory','1 pc'],['🎁','Welcome Amenity (VIP)','As required']].map(([i,n,q])=>`
+      <div style="display:flex;align-items:center;gap:8px;padding:8px;border:1px solid var(--border);border-radius:var(--rs)">
+        <span style="font-size:18px">${i}</span>
+        <div><div style="font-weight:500">${n}</div><div style="color:var(--text-soft);font-size:10px">${q}</div></div>
+      </div>`).join('')}
+    </div>
+  </div>
+</div>`;
+}
+function openLinenUpdate(){
+  document.getElementById('modal-box').classList.remove('lg');
+  document.getElementById('modal-title').textContent='Update Linen Stock';
+  document.getElementById('modal-body').innerHTML=`
+<div class="fsec-title">Linen Stock Update Form</div>
+<div id="linen-form">
+  ${LINEN.map(l=>`<div class="form-grid-3" style="margin-bottom:10px;align-items:end">
+    <div class="fg"><label>${l.item}</label><span style="font-size:11px;color:var(--text-soft)">Total: ${l.qty}</span></div>
+    <div class="fg"><label>Clean</label><input type="number" id="lu-${l.id}-clean" value="${l.clean}" min="0" max="${l.qty}"></div>
+    <div class="fg"><label>Dirty</label><input type="number" id="lu-${l.id}-dirty" value="${l.dirty}" min="0" max="${l.qty}"></div>
+  </div>`).join('')}
+</div>`;
+  document.getElementById('modal-footer').innerHTML=`
+    <button class="btn btn-outline btn-sm" onclick="closeModal()">Cancel</button>
+    <button class="btn btn-teal btn-sm" onclick="saveLinenUpdate()">Save Update</button>`;
+  openModal();
+}
+function saveLinenUpdate(){
+  LINEN.forEach(l=>{
+    const c=document.getElementById(`lu-${l.id}-clean`);
+    const d=document.getElementById(`lu-${l.id}-dirty`);
+    if(c)l.clean=parseInt(c.value)||l.clean;
+    if(d)l.dirty=parseInt(d.value)||l.dirty;
+  });
+  closeModal();toast('✓ Linen inventory updated');go('linen');
+}
+
+// ════════════════════════════════════════════════════════════
+// MODAL
+// ════════════════════════════════════════════════════════════
+function openModal(){document.getElementById('overlay').classList.add('open');}
+function closeModal(){document.getElementById('overlay').classList.remove('open');document.getElementById('modal-box').classList.remove('lg');}
+function closeOverlay(e){if(e.target===document.getElementById('overlay'))closeModal();}
+
+// ════════════════════════════════════════════════════════════
+// LOCAL STORAGE — save & load all mutable data
+// ════════════════════════════════════════════════════════════
+const HK_LS_KEY = 'dwijendra_hk_v1';
+
+function hkSave(){
+  try {
+    localStorage.setItem(HK_LS_KEY, JSON.stringify({
+      rooms:        ROOMS,
+      tasks:        TASKS,
+      linen:        LINEN,
+      taskCounter:  taskCounter,
+      savedAt:      new Date().toISOString()
+    }));
+    if(window._hkShowSaved) window._hkShowSaved();
+  } catch(e){ console.warn('HK LocalStorage save failed:', e); }
+}
+
+function hkLoad(){
+  try {
+    const raw = localStorage.getItem(HK_LS_KEY);
+    if(!raw) return false;
+    const s = JSON.parse(raw);
+    if(s.rooms){
+      s.rooms.forEach(sr=>{
+        const room = ROOMS.find(r=>r.id===sr.id);
+        if(room){ room.status=sr.status; room.guest=sr.guest||null; room.checkout=sr.checkout||null; }
+      });
+    }
+    if(s.tasks)       TASKS.splice(0, TASKS.length, ...s.tasks);
+    if(s.linen)       LINEN.splice(0, LINEN.length, ...s.linen);
+    if(s.taskCounter) taskCounter = s.taskCounter;
+    return true;
+  } catch(e){ console.warn('HK LocalStorage load failed:', e); return false; }
+}
+
+function hkReset(){
+  if(!confirm('Reset all Housekeeping data to demo defaults? This cannot be undone.')) return;
+  localStorage.removeItem(HK_LS_KEY);
+  location.reload();
+}
+
+// Patch mutating functions to auto-save
+function hkPatchSave(){
+  // markDone
+  const _md = markDone;
+  window.markDone = function(id){ _md(id); hkSave(); };
+  // submitTask
+  const _st = submitTask;
+  window.submitTask = function(){ _st(); hkSave(); };
+  // submitQuickAssign
+  const _qa = submitQuickAssign;
+  window.submitQuickAssign = function(rid){ _qa(rid); hkSave(); };
+  // saveRoomStatus
+  const _rs = saveRoomStatus;
+  window.saveRoomStatus = function(id){ _rs(id); hkSave(); };
+  // saveLinenUpdate
+  const _lu = saveLinenUpdate;
+  window.saveLinenUpdate = function(){ _lu(); hkSave(); };
+}
+
+// Save indicator + reset button
+function hkAddControls(){
+  const tb = document.querySelector('.topbar-right');
+  if(tb){
+    const ind = document.createElement('span');
+    ind.id='hk-save-ind';
+    ind.style.cssText='font-size:10px;color:var(--text-soft);display:flex;align-items:center;gap:4px;opacity:0.4;transition:opacity .3s;';
+    ind.innerHTML='<span style="width:6px;height:6px;border-radius:50%;background:var(--vc);display:inline-block"></span>Auto-saved';
+    window._hkShowSaved = ()=>{ ind.style.opacity='1'; setTimeout(()=>ind.style.opacity='0.4',2200); };
+    const rst = document.createElement('button');
+    rst.className='btn btn-outline btn-sm';
+    rst.style.cssText='font-size:11px;color:var(--text-soft);';
+    rst.innerHTML='↺ Reset';
+    rst.title='Reset all data to demo defaults';
+    rst.onclick = hkReset;
+    tb.insertBefore(rst, tb.firstChild);
+    tb.insertBefore(ind, tb.firstChild);
+  }
+}
+
+// Auto-save every 30 seconds
+setInterval(hkSave, 30000);
+
+// ════════════════════════════════════════════════════════════
+// INIT
+// ════════════════════════════════════════════════════════════
+const hkRestored = hkLoad();
+go('dashboard');
+updateCounts();
+setTimeout(()=>{ hkPatchSave(); hkAddControls(); }, 120);
+if(hkRestored) setTimeout(()=>toast('✓ Data restored from last session'), 600);
+
+// ════════════════════════════════════════════════════════════
+// LOGIN
+// ════════════════════════════════════════════════════════════
+const HK_USERS=[
+  {username:'hkmanager', password:'hk2025',    role:'HK Manager',     name:'Housekeeping Manager'},
+  {username:'supervisor', password:'super2025', role:'Floor Supervisor',name:'Floor Supervisor'},
+  {username:'attendant',  password:'ra2025',    role:'Room Attendant',  name:'Room Attendant'},
+  {username:'student',    password:'siswa2025', role:'Student',         name:'Siswa Perhotelan'},
+];
+function fillL(u,p){document.getElementById('hu').value=u;document.getElementById('hp').value=p;}
+function doLogin(){
+  const u=document.getElementById('hu').value.trim();
+  const p=document.getElementById('hp').value;
+  const err=document.getElementById('l-err');
+  if(!u||!p){err.textContent='Please enter username and password.';return;}
+  const user=HK_USERS.find(x=>x.username===u&&x.password===p);
+  if(!user){err.textContent='Incorrect username or password. Try again.';document.getElementById('hp').value='';return;}
+  err.textContent='';
+  const ls=document.getElementById('ls');
+  ls.style.transition='opacity .5s';ls.style.opacity='0';
+  setTimeout(()=>{
+    ls.style.display='none';
+    document.getElementById('app-shell').style.display='block';
+    toast(`Welcome, ${user.name} (${user.role})`);
+  },480);
+}
+</script>
+</div>
+</div>
+</body>
+</html>
